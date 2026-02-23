@@ -423,8 +423,9 @@ button.cta {
 
 .sources-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 18px;
+  align-items: stretch;
 }
 
 .source-form {
@@ -480,15 +481,20 @@ button.cta {
   border-radius: 20px;
   padding: 18px;
   border: 1px solid var(--border);
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   gap: 12px;
-  align-items: center;
+  align-items: stretch;
   box-shadow: 0 8px 18px rgba(16, 19, 18, 0.06);
+  min-width: 0;
+  min-height: 190px;
 }
 
 .source-card h3 {
   margin: 0 0 6px;
   font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 
 .source-change {
@@ -501,22 +507,68 @@ button.cta {
   margin: 0;
   font-size: 0.9rem;
   color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .source-value {
   font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
-.source-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+.source-meta {
+  display: grid;
+  gap: 2px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.source-meta-value {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.source-footer {
+  display: grid;
+  gap: 10px;
+}
+
+.source-controls {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+  margin-left: 0;
+  padding-left: 0;
 }
 
 .source-buttons {
   display: flex;
   gap: 8px;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  margin-left: 0;
+  padding-left: 0;
+}
+
+@media (max-width: 720px) {
+  .source-controls {
+    justify-items: start;
+  }
+
+  .source-meta {
+    text-align: left;
+  }
 }
 
 .ghost.danger {

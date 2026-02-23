@@ -8,6 +8,38 @@ const formatMoney = (value) =>
     maximumFractionDigits: 2
   });
 
+const formatDateTime = (value) => {
+  if (!value) return "N/A";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "N/A";
+  return date.toLocaleString();
+};
+
+const parseApiError = async (response, fallbackMessage) => {
+  const contentType = response.headers.get("content-type") || "";
+  const raw = await response.text();
+
+  if (raw.includes("/login?error=redirect")) {
+    return "Session expired. Please log in again.";
+  }
+
+  if (contentType.includes("application/json")) {
+    try {
+      const parsed = JSON.parse(raw);
+      return (
+        parsed.error ||
+        parsed.message ||
+        parsed.exception ||
+        fallbackMessage
+      );
+    } catch {
+      return raw || fallbackMessage;
+    }
+  }
+
+  return raw || fallbackMessage;
+};
+
 export default function Home({ hideNumbers = false }) {
   const isLoggedIn = Boolean(localStorage.getItem("accessToken"));
   const [networth, setNetworth] = useState(null);
@@ -47,8 +79,11 @@ export default function Home({ hideNumbers = false }) {
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Unable to load net worth.");
+        const message = await parseApiError(
+          response,
+          "Unable to load net worth."
+        );
+        throw new Error(message);
       }
 
       const data = await response.json();
@@ -86,8 +121,11 @@ export default function Home({ hideNumbers = false }) {
         }
 
         if (!response.ok) {
-          const message = await response.text();
-          throw new Error(message || "Unable to load sources.");
+          const message = await parseApiError(
+            response,
+            "Unable to load sources."
+          );
+          throw new Error(message);
         }
 
         const data = await response.json();
@@ -143,8 +181,8 @@ export default function Home({ hideNumbers = false }) {
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Unable to add source.");
+        const message = await parseApiError(response, "Unable to add source.");
+        throw new Error(message);
       }
 
       setSourceMessage("Source added.");
@@ -192,7 +230,6 @@ export default function Home({ hideNumbers = false }) {
         `/update/source?sourceId=${encodeURIComponent(editingSource.id)}`,
         {
           method: "PATCH",
-          redirect: "manual",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
@@ -202,22 +239,12 @@ export default function Home({ hideNumbers = false }) {
         }
       );
 
-      if (response.type === "opaqueredirect" || response.status === 302) {
-        throw new Error("Session expired. Please log in again.");
-      }
-
       if (!response.ok) {
-        const text = await response.text();
-        let message = text;
-        try {
-          const parsed = JSON.parse(text);
-          message = parsed.error || parsed.message || text;
-        } catch {
-          // ignore JSON parse errors
-        }
-        throw new Error(
-          message || `Unable to update source. (${response.status})`
+        const message = await parseApiError(
+          response,
+          `Unable to update source. (${response.status})`
         );
+        throw new Error(message);
       }
 
       setSourceMessage("Source updated.");
@@ -268,17 +295,11 @@ export default function Home({ hideNumbers = false }) {
       }
 
       if (!response.ok) {
-        const text = await response.text();
-        let message = text;
-        try {
-          const parsed = JSON.parse(text);
-          message = parsed.error || parsed.message || text;
-        } catch {
-          // ignore JSON parse errors
-        }
-        throw new Error(
-          message || `Unable to delete source. (${response.status})`
+        const message = await parseApiError(
+          response,
+          `Unable to delete source. (${response.status})`
         );
+        throw new Error(message);
       }
 
       setSourceMessage("Source deleted.");
@@ -554,37 +575,51 @@ export default function Home({ hideNumbers = false }) {
                     <h3>{item.title}</h3>
                     {item.description ? (
                       <p className="source-description">{item.description}</p>
-                    ) : (
-                      <p className="source-change">Source</p>
-                    )}
+                    ) : null}
                   </div>
-                  <div className="source-actions">
+                  <div className="source-footer">
                     <div className="source-value">
                       {renderMoney(item.amount)}
                     </div>
-                    <div className="source-buttons">
-                      <button
-                        type="button"
-                        className="ghost"
-                        onClick={() =>
-                          setEditingSource({
-                            id: item.id,
-                            title: item.title,
-                            description: item.description || "",
-                            amount: item.amount
-                          })
-                        }
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="ghost danger"
-                        onClick={() => handleDeleteSource(item.id)}
-                        disabled={sourceSubmitting}
-                      >
-                        Delete
-                      </button>
+                    <div className="source-controls">
+                      <div className="source-buttons">
+                        <button
+                          type="button"
+                          className="ghost"
+                          onClick={() =>
+                            setEditingSource({
+                              id: item.id,
+                              title: item.title,
+                              description: item.description || "",
+                              amount: item.amount
+                            })
+                          }
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost danger"
+                          onClick={() => handleDeleteSource(item.id)}
+                          disabled={sourceSubmitting}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      <div className="source-meta">
+                        <span>
+                          Created:{" "}
+                          <span className="source-meta-value">
+                            {formatDateTime(item.created)}
+                          </span>
+                        </span>
+                        <span>
+                          Updated:{" "}
+                          <span className="source-meta-value">
+                            {formatDateTime(item.lastUpdated)}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
