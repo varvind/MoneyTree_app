@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import CreateProfile from "./pages/CreateProfile.jsx";
+import Chronicle from "./pages/Chronicle.jsx";
+import ChronicleDetail from "./pages/ChronicleDetail.jsx";
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(
@@ -61,6 +63,9 @@ export default function App() {
           MoneyTree
           <span className="brand-dot" />
         </Link>
+        <Link className="header-link" to="/chronicle">
+          Chronicle
+        </Link>
         <div className="header-actions" ref={menuRef}>
           {!isLoggedIn ? (
             <Link to="/login" className="cta">
@@ -111,6 +116,14 @@ export default function App() {
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Home hideNumbers={hideNumbers} />} />
+          <Route
+            path="/chronicle"
+            element={<Chronicle hideNumbers={hideNumbers} />}
+          />
+          <Route
+            path="/chronicle/:monthId"
+            element={<ChronicleDetail hideNumbers={hideNumbers} />}
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/create-profile" element={<CreateProfile />} />
         </Routes>
