@@ -1,10 +1,12 @@
-import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import { Routes, Route, Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import CreateProfile from "./pages/CreateProfile.jsx";
 import Chronicle from "./pages/Chronicle.jsx";
 import ChronicleDetail from "./pages/ChronicleDetail.jsx";
+import SourceHistory from "./pages/SourceHistory.jsx";
+import HistoricalDataEntry from "./pages/HistoricalDataEntry.jsx";
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(
@@ -63,9 +65,14 @@ export default function App() {
           MoneyTree
           <span className="brand-dot" />
         </Link>
-        <Link className="header-link" to="/chronicle">
+        <NavLink
+          className={({ isActive }) =>
+            `header-link${isActive ? " active" : ""}`
+          }
+          to="/chronicle"
+        >
           Chronicle
-        </Link>
+        </NavLink>
         <div className="header-actions" ref={menuRef}>
           {!isLoggedIn ? (
             <Link to="/login" className="cta">
@@ -124,6 +131,11 @@ export default function App() {
             path="/chronicle/:monthId"
             element={<ChronicleDetail hideNumbers={hideNumbers} />}
           />
+          <Route
+            path="/source-history/:sourceId"
+            element={<SourceHistory hideNumbers={hideNumbers} />}
+          />
+          <Route path="/historical-data" element={<HistoricalDataEntry />} />
           <Route path="/login" element={<Login />} />
           <Route path="/create-profile" element={<CreateProfile />} />
         </Routes>

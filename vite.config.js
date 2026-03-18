@@ -6,6 +6,26 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      "/add": {
+        target: "http://localhost:4000",
+        changeOrigin: true
+      },
+      "/get": {
+        target: "http://localhost:4000",
+        changeOrigin: true
+      },
+      "/update": {
+        target: "http://localhost:4000",
+        changeOrigin: true
+      },
+      "/delete": {
+        target: "http://localhost:4000",
+        changeOrigin: true
+      },
+      "/create": {
+        target: "http://localhost:4000",
+        changeOrigin: true
+      },
       "/login": {
         target: "http://localhost:4000",
         changeOrigin: true
@@ -31,6 +51,10 @@ export default defineConfig({
         changeOrigin: true
       },
       "/delete/source": {
+        target: "http://localhost:4000",
+        changeOrigin: true
+      },
+      "/add/networth/history": {
         target: "http://localhost:4000",
         changeOrigin: true
       }
