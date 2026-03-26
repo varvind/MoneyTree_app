@@ -7,6 +7,7 @@ import Chronicle from "./pages/Chronicle.jsx";
 import ChronicleDetail from "./pages/ChronicleDetail.jsx";
 import SourceHistory from "./pages/SourceHistory.jsx";
 import HistoricalDataEntry from "./pages/HistoricalDataEntry.jsx";
+import BulkHistoricalEntry from "./pages/BulkHistoricalEntry.jsx";
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(
@@ -45,6 +46,8 @@ export default function App() {
 
   const handleSignOut = () => {
     localStorage.removeItem("accessToken");
+    localStorage.removeItem("userFirstName");
+    localStorage.removeItem("userEmail");
     window.dispatchEvent(new Event("authchange"));
     navigate("/login");
   };
@@ -136,6 +139,7 @@ export default function App() {
             element={<SourceHistory hideNumbers={hideNumbers} />}
           />
           <Route path="/historical-data" element={<HistoricalDataEntry />} />
+          <Route path="/historical-data/bulk" element={<BulkHistoricalEntry />} />
           <Route path="/login" element={<Login />} />
           <Route path="/create-profile" element={<CreateProfile />} />
         </Routes>

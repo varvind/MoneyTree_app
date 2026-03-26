@@ -44,6 +44,8 @@ export default function CreateProfile() {
       }
 
       localStorage.setItem("accessToken", data.accessToken);
+      localStorage.setItem("userFirstName", formData.firstName.trim());
+      localStorage.setItem("userEmail", formData.email);
       window.dispatchEvent(new Event("authchange"));
       setSuccess("Profile created. You're signed in.");
       setTimeout(() => navigate("/"), 600);

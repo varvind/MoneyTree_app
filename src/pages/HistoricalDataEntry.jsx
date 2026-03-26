@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  AUTH_REDIRECT,
+  parseApiError,
+  redirectToLogin
+} from "../utils/authSession.js";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -18,28 +23,9 @@ const monthOptions = [
   { value: 12, label: "December" }
 ];
 
-const parseApiError = async (response, fallbackMessage) => {
-  const contentType = response.headers.get("content-type") || "";
-  const raw = await response.text();
-
-  if (raw.includes("/login?error=redirect")) {
-    return "Session expired. Please log in again.";
-  }
-
-  if (contentType.includes("application/json")) {
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed.error || parsed.message || parsed.exception || fallbackMessage;
-    } catch {
-      return raw || fallbackMessage;
-    }
-  }
-
-  return raw || fallbackMessage;
-};
-
 export default function HistoricalDataEntry() {
   const { state } = useLocation();
+  const navigate = useNavigate();
   const preselectedSource = state?.preselectedSource || null;
   const today = new Date();
   const currentMonth = today.getMonth() + 1;
@@ -55,6 +41,7 @@ export default function HistoricalDataEntry() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const handleAuthExpired = () => redirectToLogin(navigate);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -82,11 +69,24 @@ export default function HistoricalDataEntry() {
         ]);
 
         if (!sourcesResp.ok) {
-          throw new Error(await parseApiError(sourcesResp, "Unable to load sources."));
+          const sourceMessage = await parseApiError(sourcesResp, "Unable to load sources.");
+          if (sourceMessage === AUTH_REDIRECT) {
+            handleAuthExpired();
+            return;
+          }
+          throw new Error(sourceMessage);
         }
         if (!historyResp.ok) {
+          const historyMessage = await parseApiError(
+            historyResp,
+            "Unable to load historical timeline."
+          );
+          if (historyMessage === AUTH_REDIRECT) {
+            handleAuthExpired();
+            return;
+          }
           throw new Error(
-            await parseApiError(historyResp, "Unable to load historical timeline.")
+            historyMessage
           );
         }
 
@@ -106,6 +106,10 @@ export default function HistoricalDataEntry() {
           setAmounts((prev) => ({ ...prev, [preselectedSource.id]: "" }));
         }
       } catch (err) {
+        if (err.message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         setError(err.message || "Unable to load form data.");
       } finally {
         setLoading(false);

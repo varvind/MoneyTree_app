@@ -1,5 +1,11 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import {
+  AUTH_REDIRECT,
+  isAuthRedirectResponse,
+  parseApiError,
+  redirectToLogin
+} from "../utils/authSession.js";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -22,11 +28,13 @@ const formatMonth = (month, year) =>
 
 export default function ChronicleDetail({ hideNumbers = false }) {
   const { monthId } = useParams();
+  const navigate = useNavigate();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const renderValue = (value) => (hideNumbers ? "••••••" : value);
   const renderCount = (value) => (hideNumbers ? "••" : value);
+  const handleAuthExpired = () => redirectToLogin(navigate);
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -42,15 +50,25 @@ export default function ChronicleDetail({ hideNumbers = false }) {
             Accept: "application/json"
           }
         });
-        if (response.type === "opaqueredirect" || response.status === 302) {
-          throw new Error("Session expired. Please log in again.");
+        if (isAuthRedirectResponse(response)) {
+          handleAuthExpired();
+          return;
         }
         if (!response.ok) {
-          throw new Error("Unable to load historical detail.");
+          const message = await parseApiError(response, "Unable to load historical detail.");
+          if (message === AUTH_REDIRECT) {
+            handleAuthExpired();
+            return;
+          }
+          throw new Error(message);
         }
         const data = await response.json();
         setHistory(Array.isArray(data.networth_data) ? data.networth_data : []);
       } catch (err) {
+        if (err.message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         setError(err.message || "Unable to load historical detail.");
       } finally {
         setLoading(false);
@@ -66,25 +84,38 @@ export default function ChronicleDetail({ hideNumbers = false }) {
 
     const month = sorted[index];
     const previous = sorted[index - 1];
-    const previousByFamily = new Map(
-      (previous?.sources || []).map((source) => [source.sourceFamilyId || source.id, source.amount])
+    const currentByFamily = new Map(
+      (month.sources || []).map((source) => [source.sourceFamilyId || source.id, source])
     );
+    const previousByFamily = new Map(
+      (previous?.sources || []).map((source) => [source.sourceFamilyId || source.id, source])
+    );
+    const familyIds = new Set([...currentByFamily.keys(), ...previousByFamily.keys()]);
 
-    const sources = (month.sources || []).map((source) => {
-      const familyId = source.sourceFamilyId || source.id;
-      const previousAmount = Number(previousByFamily.get(familyId) ?? 0);
-      const currentAmount = Number(source.amount ?? 0);
+    const sources = [...familyIds].map((familyId) => {
+      const currentSource = currentByFamily.get(familyId);
+      const previousSource = previousByFamily.get(familyId);
+      const previousAmount = Number(previousSource?.amount ?? 0);
+      const currentAmount = Number(currentSource?.amount ?? 0);
       const movement =
         previousAmount === 0 ? 0 : ((currentAmount - previousAmount) / previousAmount) * 100;
       const direction = movement > 0 ? "up" : movement < 0 ? "down" : "neutral";
       return {
-        ...source,
-        amountLabel: formatMoney(source.amount),
+        ...(currentSource || previousSource || {}),
+        id: currentSource?.id || `${month.id}-${familyId}`,
+        sourceFamilyId: familyId,
+        title: currentSource?.title || previousSource?.title || "Source",
+        description: currentSource?.description || previousSource?.description || "",
+        amount: currentAmount,
+        amountLabel: formatMoney(currentAmount),
         movementLabel: formatPercent(movement),
         direction,
-        category: source.description?.trim() || "Source"
+        category:
+          (currentSource?.description || previousSource?.description || "").trim() ||
+          "Source"
       };
-    });
+    })
+      .sort((a, b) => Number(b.amount ?? 0) - Number(a.amount ?? 0));
 
     return {
       ...month,

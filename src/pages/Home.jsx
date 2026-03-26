@@ -1,5 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import {
+  AUTH_REDIRECT,
+  isAuthRedirectResponse,
+  parseApiError,
+  redirectToLogin
+} from "../utils/authSession.js";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -201,32 +207,8 @@ const buildSmoothPath = (points) => {
   return path;
 };
 
-const parseApiError = async (response, fallbackMessage) => {
-  const contentType = response.headers.get("content-type") || "";
-  const raw = await response.text();
-
-  if (raw.includes("/login?error=redirect")) {
-    return "Session expired. Please log in again.";
-  }
-
-  if (contentType.includes("application/json")) {
-    try {
-      const parsed = JSON.parse(raw);
-      return (
-        parsed.error ||
-        parsed.message ||
-        parsed.exception ||
-        fallbackMessage
-      );
-    } catch {
-      return raw || fallbackMessage;
-    }
-  }
-
-  return raw || fallbackMessage;
-};
-
 export default function Home({ hideNumbers = false }) {
+  const navigate = useNavigate();
   const isLoggedIn = Boolean(localStorage.getItem("accessToken"));
   const [networth, setNetworth] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -247,6 +229,12 @@ export default function Home({ hideNumbers = false }) {
   const [trendRange, setTrendRange] = useState("6M");
   const [hoveredTrendIndex, setHoveredTrendIndex] = useState(null);
   const [networthHistory, setNetworthHistory] = useState([]);
+  const [firstName, setFirstName] = useState(
+    localStorage.getItem("userFirstName") || ""
+  );
+  const handleAuthExpired = () => {
+    redirectToLogin(navigate);
+  };
 
   const fetchNetworth = async () => {
     if (!isLoggedIn) return;
@@ -264,8 +252,9 @@ export default function Home({ hideNumbers = false }) {
         }
       });
 
-      if (response.type === "opaqueredirect" || response.status === 302) {
-        throw new Error("Session expired. Please log in again.");
+      if (isAuthRedirectResponse(response)) {
+        handleAuthExpired();
+        return;
       }
 
       if (!response.ok) {
@@ -273,6 +262,10 @@ export default function Home({ hideNumbers = false }) {
           response,
           "Unable to load net worth."
         );
+        if (message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         throw new Error(message);
       }
 
@@ -282,6 +275,10 @@ export default function Home({ hideNumbers = false }) {
         normalizeHistoryRows(prev, data.Networth || null)
       );
     } catch (err) {
+      if (err.message === AUTH_REDIRECT) {
+        handleAuthExpired();
+        return;
+      }
       setError(err.message || "Unable to load net worth.");
     } finally {
       setLoading(false);
@@ -309,8 +306,9 @@ export default function Home({ hideNumbers = false }) {
           }
         });
 
-        if (response.type === "opaqueredirect" || response.status === 302) {
-          throw new Error("Session expired. Please log in again.");
+        if (isAuthRedirectResponse(response)) {
+          handleAuthExpired();
+          return;
         }
 
         if (!response.ok) {
@@ -318,12 +316,20 @@ export default function Home({ hideNumbers = false }) {
             response,
             "Unable to load sources."
           );
+          if (message === AUTH_REDIRECT) {
+            handleAuthExpired();
+            return;
+          }
           throw new Error(message);
         }
 
         const data = await response.json();
         setSources(Array.isArray(data.sources) ? data.sources : []);
       } catch (err) {
+        if (err.message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         setSourcesError(err.message || "Unable to load sources.");
       } finally {
         setSourcesLoading(false);
@@ -331,6 +337,42 @@ export default function Home({ hideNumbers = false }) {
     };
 
     fetchSources();
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (!isLoggedIn) return;
+      try {
+        const token = localStorage.getItem("accessToken");
+        const response = await fetch(`${API_BASE}/get/user`, {
+          method: "GET",
+          redirect: "manual",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json"
+          }
+        });
+        if (isAuthRedirectResponse(response)) {
+          handleAuthExpired();
+          return;
+        }
+        if (!response.ok) return;
+        const data = await response.json();
+        const resolvedFirstName =
+          data?.firstName ||
+          data?.user?.firstName ||
+          data?.User?.firstName ||
+          "";
+        if ((resolvedFirstName || "").trim()) {
+          const name = resolvedFirstName.trim();
+          setFirstName(name);
+          localStorage.setItem("userFirstName", name);
+        }
+      } catch {
+        // no-op: greeting can fallback safely
+      }
+    };
+    fetchUser();
   }, [isLoggedIn]);
 
   useEffect(() => {
@@ -347,8 +389,9 @@ export default function Home({ hideNumbers = false }) {
           }
         });
 
-        if (response.type === "opaqueredirect" || response.status === 302) {
-          throw new Error("Session expired. Please log in again.");
+        if (isAuthRedirectResponse(response)) {
+          handleAuthExpired();
+          return;
         }
 
         if (!response.ok) {
@@ -406,12 +449,17 @@ export default function Home({ hideNumbers = false }) {
         body: JSON.stringify(payload)
       });
 
-      if (response.type === "opaqueredirect" || response.status === 302) {
-        throw new Error("Session expired. Please log in again.");
+      if (isAuthRedirectResponse(response)) {
+        handleAuthExpired();
+        return;
       }
 
       if (!response.ok) {
         const message = await parseApiError(response, "Unable to add source.");
+        if (message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         throw new Error(message);
       }
 
@@ -433,6 +481,10 @@ export default function Home({ hideNumbers = false }) {
 
       await fetchNetworth();
     } catch (err) {
+      if (err.message === AUTH_REDIRECT) {
+        handleAuthExpired();
+        return;
+      }
       setSourcesError(err.message || "Unable to add source.");
     } finally {
       setSourceSubmitting(false);
@@ -474,6 +526,10 @@ export default function Home({ hideNumbers = false }) {
           response,
           `Unable to update source. (${response.status})`
         );
+        if (message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         throw new Error(message);
       }
 
@@ -495,6 +551,10 @@ export default function Home({ hideNumbers = false }) {
 
       await fetchNetworth();
     } catch (err) {
+      if (err.message === AUTH_REDIRECT) {
+        handleAuthExpired();
+        return;
+      }
       setSourcesError(err.message || "Unable to update source.");
     } finally {
       setSourceSubmitting(false);
@@ -520,8 +580,9 @@ export default function Home({ hideNumbers = false }) {
         }
       );
 
-      if (response.type === "opaqueredirect" || response.status === 302) {
-        throw new Error("Session expired. Please log in again.");
+      if (isAuthRedirectResponse(response)) {
+        handleAuthExpired();
+        return;
       }
 
       if (!response.ok) {
@@ -529,6 +590,10 @@ export default function Home({ hideNumbers = false }) {
           response,
           `Unable to delete source. (${response.status})`
         );
+        if (message === AUTH_REDIRECT) {
+          handleAuthExpired();
+          return;
+        }
         throw new Error(message);
       }
 
@@ -549,6 +614,10 @@ export default function Home({ hideNumbers = false }) {
 
       await fetchNetworth();
     } catch (err) {
+      if (err.message === AUTH_REDIRECT) {
+        handleAuthExpired();
+        return;
+      }
       setSourcesError(err.message || "Unable to delete source.");
     } finally {
       setSourceSubmitting(false);
@@ -557,6 +626,9 @@ export default function Home({ hideNumbers = false }) {
 
   const total = networth?.totalAmount ?? 0;
   const hasSources = sources.length > 0;
+  const displayName = firstName.trim() || "there";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const renderMoney = (value) => (hideNumbers ? "••••••" : formatMoney(value));
   const renderText = (value) => (hideNumbers ? "••••••" : value);
   const renderPercent = (value) =>
@@ -625,7 +697,7 @@ export default function Home({ hideNumbers = false }) {
           <p className="eyebrow">Your personal money map</p>
           {isLoggedIn ? (
             <>
-              <h1 className="hero-title">Your Dashboard</h1>
+              <h1 className="hero-title">{`${greeting}, ${displayName}`}</h1>
               <section
                 className={`trend-card trend-card-inline ${hideNumbers ? "is-hidden" : ""}`}
               >
@@ -983,7 +1055,26 @@ export default function Home({ hideNumbers = false }) {
                     ) : null}
                   </div>
                   <div className="source-footer">
-                    <div className="source-value">{renderMoney(item.amount)}</div>
+                    <div>
+                      <div className="source-value">{renderMoney(item.amount)}</div>
+                      <div
+                        className={`trend-badge source-change-badge ${
+                          Number(item.percentGrowthSinceLastMonth ?? 0) > 0
+                            ? "up"
+                            : Number(item.percentGrowthSinceLastMonth ?? 0) < 0
+                              ? "down"
+                              : "neutral"
+                        }`}
+                      >
+                        <span>
+                          {hideNumbers
+                            ? "••••"
+                            : `${Number(item.percentGrowthSinceLastMonth ?? 0) >= 0 ? "+" : ""}${Number(
+                                item.percentGrowthSinceLastMonth ?? 0
+                              ).toFixed(1)}%`}
+                        </span>
+                      </div>
+                    </div>
                     <div className="source-controls">
                       <div className="source-buttons">
                         <button

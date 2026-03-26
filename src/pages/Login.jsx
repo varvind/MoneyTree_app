@@ -44,6 +44,10 @@ export default function Login() {
       }
 
       localStorage.setItem("accessToken", data.accessToken);
+      if ((data.firstName || "").trim()) {
+        localStorage.setItem("userFirstName", data.firstName.trim());
+      }
+      localStorage.setItem("userEmail", data.email || formData.email);
       window.dispatchEvent(new Event("authchange"));
       setSuccess("Logged in. Token stored.");
       setFormData(initialState);

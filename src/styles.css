@@ -247,6 +247,12 @@ button.cta {
   gap: 12px;
 }
 
+.chronicle-panel-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .chronicle-panel-header p {
   margin: 8px 0 0;
   color: var(--muted);
@@ -257,10 +263,203 @@ button.cta {
   margin-bottom: 14px;
 }
 
+.bulk-builder {
+  display: grid;
+  gap: 14px;
+}
+
+.bulk-setup {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bulk-setup label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.bulk-setup select,
+.bulk-setup input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  height: 42px;
+}
+
+.bulk-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.bulk-source-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.bulk-source-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bulk-matrix-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.bulk-matrix {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+}
+
+.bulk-matrix th,
+.bulk-matrix td {
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 8px;
+  white-space: nowrap;
+}
+
+.bulk-matrix th {
+  background: #f6faf8;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  font-size: 0.84rem;
+  vertical-align: top;
+}
+
+.bulk-matrix td:first-child,
+.bulk-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  background: #ffffff;
+  z-index: 2;
+  font-weight: 600;
+}
+
+.bulk-matrix th:first-child {
+  background: #f6faf8;
+  z-index: 3;
+}
+
+.bulk-matrix td input {
+  width: 140px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.bulk-column-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-column-toggle {
+  padding: 4px 9px;
+  font-size: 0.72rem;
+}
+
+.bulk-column-textarea {
+  margin-top: 8px;
+  width: 100%;
+  min-width: 180px;
+  min-height: 128px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  background: #ffffff;
+}
+
 .chronicle-list {
   margin-top: 18px;
   display: grid;
+  gap: 14px;
+}
+
+.chronicle-year-group {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff, #fbfcfb);
+  overflow: hidden;
+}
+
+.chronicle-year-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chronicle-year-title-wrap {
+  display: grid;
+  gap: 3px;
+}
+
+.chronicle-year-title-wrap strong {
+  font-size: 1rem;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.chronicle-year-title-wrap span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.chronicle-year-growth {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.chronicle-year-growth strong {
+  font-size: 0.92rem;
+}
+
+.chronicle-year-growth-amount.up {
+  color: #1f8b4c;
+}
+
+.chronicle-year-growth-amount.down {
+  color: #b34d4d;
+}
+
+.chronicle-year-growth-amount.neutral {
+  color: var(--muted);
+}
+
+.chronicle-year-growth .trend-badge {
+  margin-top: 0;
+  font-size: 0.74rem;
+}
+
+.chronicle-year-months {
+  display: grid;
   gap: 10px;
+  padding: 0 10px 10px;
 }
 
 .chronicle-item {
@@ -293,6 +492,24 @@ button.cta {
 .chronicle-item h3 {
   margin: 0 0 6px;
   font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chronicle-current-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(31, 139, 76, 0.12);
+  border: 1px solid rgba(31, 139, 76, 0.28);
+  color: #1f8b4c;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .chronicle-item p {
@@ -1024,6 +1241,11 @@ button.cta {
   margin-top: 2px;
 }
 
+.source-change-badge {
+  margin-top: 6px;
+  font-size: 0.76rem;
+}
+
 .source-meta {
   display: grid;
   gap: 2px;
@@ -1498,5 +1720,12 @@ button.cta {
 
   .chronicle-detail-head {
     flex-direction: column;
+  }
+
+  .historical-form,
+  .historical-meta,
+  .historical-amount-grid,
+  .bulk-setup {
+    grid-template-columns: 1fr;
   }
 }
